@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vivo Marketing Database</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1A237E;--blue1:#283593;--blue2:#3949AB;--blue3:#5C6BC0;
+  --accent:#FFA000;--green:#388E3C;--red:#C62828;--teal:#00695C;
+  --purple:#6A1B9A;--bg:#F0F2FF;--card:#fff;--text:#1A237E;
+  --muted:#546E7A;--border:#C5CAE9;--radius:10px;--shadow:0 2px 12px rgba(26,35,126,.1);
+}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+/* NAV */
+nav{background:linear-gradient(135deg,var(--navy),var(--blue2));padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.nav-brand{color:#fff;font-size:1.1rem;font-weight:700}.nav-brand span{color:var(--accent)}
+.nav-right{display:flex;gap:8px}
+.btn-dl{background:var(--accent);color:#fff;border:none;padding:7px 18px;border-radius:20px;font-weight:700;cursor:pointer;font-size:.85rem;display:flex;align-items:center;gap:6px;transition:opacity .2s}
+.btn-dl:hover{opacity:.88}
+.btn-clear{background:transparent;color:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.3);padding:7px 14px;border-radius:20px;font-size:.82rem;cursor:pointer}
+.btn-clear:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* TABS */
+.tabs-wrap{background:var(--blue1);padding:0 20px;overflow-x:auto;white-space:nowrap}
+.tab-btn{display:inline-block;color:rgba(255,255,255,.65);padding:12px 16px;cursor:pointer;font-size:.88rem;font-weight:600;border-bottom:3px solid transparent;transition:all .2s}
+.tab-btn.active{color:#fff;border-bottom-color:var(--accent)}
+.tab-btn:hover{color:#fff}
+
+/* LAYOUT */
+.page{display:none;max-width:1200px;margin:0 auto;padding:24px 16px 60px}
+.page.active{display:block}
+
+/* SECTION HEADER */
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.sec-head h2{font-size:1.1rem;font-weight:700;color:var(--navy)}
+.badge-count{background:var(--blue3);color:#fff;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:12px}
+
+/* FORM CARD */
+.form-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:20px;border-top:4px solid var(--blue3)}
+.form-card h3{font-size:.95rem;font-weight:700;margin-bottom:16px;color:var(--blue1)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.form-grid.cols-3{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.78rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.field input,.field select,.field textarea{border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:.88rem;font-family:inherit;color:var(--text);background:#fff;transition:border .2s}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue3);box-shadow:0 0 0 2px rgba(57,73,171,.12)}
+.field textarea{resize:vertical;min-height:68px}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23546E7A' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+.field.span2{grid-column:span 2}
+.field.span3{grid-column:span 3}
+.form-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn-add{background:var(--blue2);color:#fff;border:none;padding:9px 22px;border-radius:6px;font-weight:700;cursor:pointer;font-size:.88rem;transition:background .2s}
+.btn-add:hover{background:var(--navy)}
+.btn-reset{background:transparent;color:var(--muted);border:1px solid var(--border);padding:9px 18px;border-radius:6px;cursor:pointer;font-size:.88rem}
+.btn-reset:hover{background:var(--bg)}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius);box-shadow:var(--shadow);background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:.83rem}
+thead th{background:var(--blue2);color:#fff;padding:10px 12px;text-align:left;font-weight:700;font-size:.78rem;white-space:nowrap}
+tbody tr:nth-child(even){background:#EEF0FC}
+tbody tr:hover{background:#D8DDF5}
+td{padding:8px 12px;border-bottom:1px solid #E0E4F5;vertical-align:middle;white-space:nowrap}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.72rem;font-weight:700}
+.tag-green{background:#E8F5E9;color:#2E7D32}
+.tag-red{background:#FFEBEE;color:#C62828}
+.tag-amber{background:#FFF8E1;color:#F57F17}
+.tag-blue{background:#E3F2FD;color:#1565C0}
+.tag-purple{background:#F3E5F5;color:#6A1B9A}
+.btn-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:.85rem;padding:2px 6px;border-radius:4px}
+.btn-del:hover{background:#FFEBEE}
+
+/* KPI STRIP */
+.kpi-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.kpi{background:var(--card);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);border-top:3px solid var(--blue3)}
+.kpi.g{border-top-color:var(--green)}.kpi.a{border-top-color:var(--accent)}.kpi.p{border-top-color:var(--purple)}.kpi.t{border-top-color:var(--teal)}.kpi.r{border-top-color:var(--red)}
+.kpi .v{font-size:1.6rem;font-weight:800;color:var(--navy)}
+.kpi .l{font-size:.73rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:40px 20px;color:var(--muted);font-size:.9rem}
+.empty .ico{font-size:2.5rem;margin-bottom:8px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#fff;padding:12px 20px;border-radius:8px;font-weight:600;font-size:.88rem;z-index:999;transform:translateY(80px);transition:transform .3s;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.toast.show{transform:translateY(0)}
+
+/* HERO BAR */
+.hero-bar{background:linear-gradient(135deg,var(--navy),#311B92);color:#fff;padding:20px;margin-bottom:24px;border-radius:var(--radius)}
+.hero-bar h1{font-size:1.3rem;font-weight:800;margin-bottom:4px}.hero-bar h1 span{color:var(--accent)}
+.hero-bar p{font-size:.85rem;opacity:.8}
+
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}.field.span2,.field.span3{grid-column:span 1}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-brand">&#128202; <span>Vivo</span> Marketing DB</div>
+  <div class="nav-right">
+    <button class="btn-clear" onclick="clearAllData()">&#128465; Clear All</button>
+    <button class="btn-dl" onclick="downloadExcel()">&#11015; Download Excel</button>
+  </div>
+</nav>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <span class="tab-btn active" onclick="switchTab('dashboard')">&#128202; Dashboard</span>
+  <span class="tab-btn" onclick="switchTab('asset')">&#128187; Asset Data</span>
+  <span class="tab-btn" onclick="switchTab('expense')">&#128176; Expenses</span>
+  <span class="tab-btn" onclick="switchTab('risk')">&#9888; Risk Data</span>
+  <span class="tab-btn" onclick="switchTab('brand')">&#127942; Competitor</span>
+  <span class="tab-btn" onclick="switchTab('posm')">&#128444; POSM</span>
+  <span class="tab-btn" onclick="switchTab('vba')">&#128247; VBA Tracker</span>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div id="page-dashboard" class="page active">
+  <div class="hero-bar">
+    <h1>Vivo <span>Marketing</span> Database</h1>
+    <p>South Zone &nbsp;|&nbsp; Enter data in each tab &mdash; all data saves automatically &amp; exports to Excel</p>
+  </div>
+  <div class="kpi-strip" id="kpi-strip"></div>
+  <div class="table-wrap" id="recent-table">
+    <div class="empty"><div class="ico">&#128202;</div>No data yet. Add entries in the tabs above.</div>
+  </div>
+</div>
+
+<!-- ══════════ ASSET DATA ══════════ -->
+<div id="page-asset" class="page">
+  <div class="sec-head"><h2>&#128187; Asset Data – Store Display Equipment</h2><span class="badge-count" id="cnt-asset">0 records</span></div>
+  <div class="form-card">
+    <h3>Add New Store Asset Record</h3>
+    <div class="form-grid" id="asset-form">
+      <div class="field"><label>Store Code *</label><input id="a-code" placeholder="e.g. STR001"></div>
+      <div class="field"><label>Store Name *</label><input id="a-name" placeholder="e.g. Vivo XP – Vellore"></div>
+      <div class="field"><label>Channel</label>
+        <select id="a-channel"><option value="">Select</option><option>Experience</option><option>Non-Experience</option></select></div>
+      <div class="field"><label>Zone</label><input id="a-zone" placeholder="e.g. South"></div>
+      <div class="field"><label>Project Type</label>
+        <select id="a-ptype"><option value="">Select</option><option>SIS</option><option>CZ</option><option>VZ</option><option>X Zone</option><option>PCZ</option></select></div>
+      <div class="field"><label>MSB Available</label>
+        <select id="a-msb"><option value="">Select</option><option>DoorHead + MSB</option><option>DoorHead + MSB + Cladding</option><option>MSB Only</option><option>DoorHead + Cladding</option><option>None</option></select></div>
+      <div class="field"><label>Available Colour &amp; Model</label><input id="a-model" placeholder="e.g. Blue – X100 Pro"></div>
+      <div class="field"><label>Available Count</label><input id="a-count" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Exp Table (Yes/No)</label>
+        <select id="a-exp"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+      <div class="field"><label>Table Name</label><input id="a-tname" placeholder="Table name"></div>
+      <div class="field"><label>Exp Table Count</label><input id="a-tcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Backwall Model</label><input id="a-bwall" placeholder="Model name"></div>
+      <div class="field"><label>Backwall Count</label><input id="a-bcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Table Top Model</label><input id="a-ttop" placeholder="Model name"></div>
+      <div class="field"><label>Table Top Count</label><input id="a-ttcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Floor Luminous Model</label><input id="a-fl" placeholder="Model name"></div>
+      <div class="field"><label>Floor Luminous Count</label><input id="a-flcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>DIP Count</label><input id="a-dip" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>ISB Model</label><input id="a-isb" placeholder="Model name"></div>
+      <div class="field"><label>ISB Count</label><input id="a-isbcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>OSB Model</label><input id="a-osb" placeholder="Model name"></div>
+      <div class="field"><label>OSB Count</label><input id="a-osbcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Lampcloth Model</label><input id="a-lamp" placeholder="Model name"></div>
+      <div class="field"><label>Lampcloth Count</label><input id="a-lampcnt" type="number" min="0" placeholder="0"></div>
+      <div class="field span2"><label>Store Custom Attributes</label><input id="a-attr" placeholder="Custom attributes"></div>
+      <div class="field span2"><label>Remarks</label><input id="a-rem" placeholder="Any remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('asset')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('asset')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-asset"></div>
+</div>
+
+<!-- ══════════ EXPENSE ══════════ -->
+<div id="page-expense" class="page">
+  <div class="sec-head"><h2>&#128176; Below 50K Expenses – Vendor &amp; Invoice</h2><span class="badge-count" id="cnt-expense">0 records</span></div>
+  <div class="form-card">
+    <h3>Add New Expense / Invoice Record</h3>
+    <div class="form-grid">
+      <div class="field"><label>Vendor Name *</label><input id="e-vendor" placeholder="Vendor name"></div>
+      <div class="field"><label>Media Description</label><input id="e-desc" placeholder="e.g. Flex Banner"></div>
+      <div class="field"><label>Job No</label><input id="e-job" placeholder="e.g. JB001"></div>
+      <div class="field"><label>Invoice No</label><input id="e-inv" placeholder="e.g. INV-2024-001"></div>
+      <div class="field"><label>Invoice Date</label><input id="e-date" type="date"></div>
+      <div class="field"><label>Total Amount (₹)</label><input id="e-total" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Advance Amount (₹)</label><input id="e-adv" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Payment Status</label>
+        <select id="e-status"><option value="">Select</option><option>Paid</option><option>Advance Paid</option><option>Partial</option><option>Pending</option></select></div>
+      <div class="field"><label>Invoice Status (HO/Branch/Vendor)</label>
+        <select id="e-invstatus"><option value="">Select</option><option>HO Approved</option><option>Branch Office</option><option>Vendor Not Given</option><option>Pending</option></select></div>
+      <div class="field"><label>Month</label><input id="e-month" placeholder="e.g. January 2024"></div>
+      <div class="field span2"><label>Remark</label><input id="e-rem" placeholder="Remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('expense')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('expense')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-expense"></div>
+</div>
+
+<!-- ══════════ RISK DATA ══════════ -->
+<div id="page-risk" class="page">
+  <div class="sec-head"><h2>&#9888; Risk Data – Sales Commitment Tracker</h2><span class="badge-count" id="cnt-risk">0 records</span></div>
+  <div class="form-card">
+    <h3>Add New Risk / Sales Record</h3>
+    <div class="form-grid">
+      <div class="field"><label>S.No</label><input id="r-sno" type="number" min="1" placeholder="1"></div>
+      <div class="field"><label>Branch Name *</label><input id="r-branch" placeholder="e.g. Vellore"></div>
+      <div class="field"><label>Store Name *</label><input id="r-store" placeholder="Store name"></div>
+      <div class="field"><label>Store Code</label><input id="r-code" placeholder="STR001"></div>
+      <div class="field"><label>Project Name</label><input id="r-proj" placeholder="Project name"></div>
+      <div class="field"><label>Project Executed Month</label><input id="r-month" placeholder="Jan 2024"></div>
+      <div class="field"><label>Last Month Sales</label><input id="r-lastsales" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>X Series Sell Out</label><input id="r-xsell" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>V Series Sell Out</label><input id="r-vsell" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Store Commitment Sales</label><input id="r-commit" type="number" min="0" placeholder="0"></div>
+      <div class="field"><label>Achieved (Y/N)</label>
+        <select id="r-ach"><option value="">Select</option><option>Yes</option><option>No</option></select></div>
+      <div class="field span2"><label>Adjustment Plan</label><input id="r-adj" placeholder="Plan description"></div>
+      <div class="field"><label>Adjustment Date</label><input id="r-adjdate" type="date"></div>
+      <div class="field span2"><label>Remark</label><input id="r-rem" placeholder="Remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('risk')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('risk')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-risk"></div>
+</div>
+
+<!-- ══════════ COMPETITOR BRAND ══════════ -->
+<div id="page-brand" class="page">
+  <div class="sec-head"><h2>&#127942; Competitor Brand Zone Tracker</h2><span class="badge-count" id="cnt-brand">0 records</span></div>
+  <div class="form-card">
+    <h3>Add Competitor Brand Zone Record</h3>
+    <div class="form-grid">
+      <div class="field"><label>Store Code</label><input id="b-code" placeholder="STR001"></div>
+      <div class="field"><label>Store Name *</label><input id="b-store" placeholder="Store name"></div>
+      <div class="field"><label>Brand *</label>
+        <select id="b-brand"><option value="">Select Brand</option><option>Oppo</option><option>Samsung</option><option>Realme</option><option>MI</option><option>OnePlus</option><option>Tecno</option><option>Other</option></select></div>
+      <div class="field"><label>Total Zone (a+b)</label><input id="b-total" placeholder="e.g. MC 2.0 + SIS 3.0"></div>
+      <div class="field"><label>MC Zone (a)</label><input id="b-mc" placeholder="e.g. MC 2.0"></div>
+      <div class="field"><label>Exp Zone (b)</label><input id="b-exp" placeholder="e.g. SIS 3.0"></div>
+      <div class="field"><label>Zone Share %</label><input id="b-share" type="number" min="0" max="100" placeholder="0"></div>
+      <div class="field"><label>Status</label>
+        <select id="b-status"><option value="">Select</option><option>Good</option><option>Growing</option><option>Mid</option><option>Low</option></select></div>
+      <div class="field span2"><label>Remark</label><input id="b-rem" placeholder="Remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('brand')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('brand')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-brand"></div>
+</div>
+
+<!-- ══════════ POSM ══════════ -->
+<div id="page-posm" class="page">
+  <div class="sec-head"><h2>&#128444; POSM – Material &amp; Shop Class Tracker</h2><span class="badge-count" id="cnt-posm">0 records</span></div>
+  <div class="form-card">
+    <h3>Add POSM Record</h3>
+    <div class="form-grid cols-3">
+      <div class="field"><label>Store Code *</label><input id="p-code" placeholder="STR001"></div>
+      <div class="field"><label>Store Name</label><input id="p-store" placeholder="Store name"></div>
+      <div class="field"><label>Shop Class</label>
+        <select id="p-class"><option value="">Select</option><option>A+</option><option>A</option><option>B</option><option>C</option></select></div>
+      <div class="field" style="grid-column:span 3;background:#E8F5E9;padding:8px 12px;border-radius:6px;font-size:.8rem;font-weight:700;color:#2E7D32">OUT-SHOP POSM</div>
+      <div class="field"><label>Poster</label><input id="p-poster" placeholder="e.g. A2 – 5 pcs"></div>
+      <div class="field"><label>Let Essal Standee</label><input id="p-standee" placeholder="e.g. 1 unit"></div>
+      <div class="field"><label>Padesal Props</label><input id="p-props" placeholder="e.g. 2 units"></div>
+      <div class="field"><label>Polyposter</label><input id="p-poly" placeholder="e.g. 10 pcs"></div>
+      <div class="field"><label>Outshop Branding</label><input id="p-outbrand" placeholder="Full / Partial"></div>
+      <div class="field"><label>Hanging LED (Out)</label><input id="p-outhled" placeholder="e.g. 2 units"></div>
+      <div class="field" style="grid-column:span 3;background:#E3F2FD;padding:8px 12px;border-radius:6px;font-size:.8rem;font-weight:700;color:#1565C0">IN-SHOP POSM</div>
+      <div class="field"><label>Hanging LED (In)</label><input id="p-inhled" placeholder="e.g. 2 units"></div>
+      <div class="field"><label>Tent Card</label><input id="p-tent" placeholder="e.g. 20 pcs"></div>
+      <div class="field"><label>Self Rack</label><input id="p-rack" placeholder="e.g. 1 unit"></div>
+      <div class="field"><label>Inshop Branding</label><input id="p-inbrand" placeholder="Full / Partial / None"></div>
+      <div class="field"><label>Other POSM</label><input id="p-other" placeholder="Wobblers, price tags etc."></div>
+      <div class="field"><label>Retification</label><input id="p-ret" placeholder="Retification status"></div>
+      <div class="field span3"><label>Material Landscape Image (filename)</label><input id="p-imglong" placeholder="Long image filename/URL"></div>
+      <div class="field span3"><label>Short Image (filename)</label><input id="p-imgshort" placeholder="Short image filename/URL"></div>
+      <div class="field span3"><label>Remark</label><input id="p-rem" placeholder="Remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('posm')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('posm')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-posm"></div>
+</div>
+
+<!-- ══════════ VBA TRACKER ══════════ -->
+<div id="page-vba" class="page">
+  <div class="sec-head"><h2>&#128247; Daily VBA Material Maintenance Tracker</h2><span class="badge-count" id="cnt-vba">0 records</span></div>
+  <div class="form-card">
+    <h3>Add VBA Record</h3>
+    <div class="form-grid">
+      <div class="field"><label>Shop Name *</label><input id="v-shop" placeholder="Shop name"></div>
+      <div class="field"><label>Shop Code</label><input id="v-code" placeholder="STR001"></div>
+      <div class="field"><label>VBA Name *</label><input id="v-vba" placeholder="VBA agent name"></div>
+      <div class="field"><label>VBA Contact No</label><input id="v-phone" placeholder="10-digit mobile"></div>
+      <div class="field span2"><label>Location</label><input id="v-loc" placeholder="Full address / area"></div>
+      <div class="field"><label>Zone</label><input id="v-zone" placeholder="e.g. South"></div>
+      <div class="field"><label>Date</label><input id="v-date" type="date"></div>
+      <div class="field span2"><label>Material Landscape Image (Long) – filename/URL</label><input id="v-long" placeholder="IMG_001_L.jpg or URL"></div>
+      <div class="field span2"><label>Short Image – filename/URL</label><input id="v-short" placeholder="IMG_001_S.jpg or URL"></div>
+      <div class="field span2"><label>VBA Full Grooming Image – filename/URL</label><input id="v-groom" placeholder="IMG_001_G.jpg or URL"></div>
+      <div class="field"><label>Image Upload Status</label>
+        <select id="v-imgstatus"><option value="">Select</option><option>All Uploaded</option><option>Long Pending</option><option>Short Pending</option><option>Grooming Pending</option><option>All Pending</option></select></div>
+      <div class="field span2"><label>Remarks</label><input id="v-rem" placeholder="Remarks"></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn-add" onclick="addRecord('vba')">+ Add Record</button>
+      <button class="btn-reset" onclick="resetForm('vba')">Reset</button>
+    </div>
+  </div>
+  <div class="table-wrap" id="table-vba"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast"></div>
+
+<script>
+// ── DATA STORE ──────────────────────────────────────────────────
+const KEYS = ['asset','expense','risk','brand','posm','vba'];
+const DB = {};
+KEYS.forEach(k => {
+  try { DB[k] = JSON.parse(localStorage.getItem('mdb_'+k)) || []; }
+  catch(e){ DB[k] = []; }
+});
+
+function save(key){ localStorage.setItem('mdb_'+key, JSON.stringify(DB[key])); }
+
+// ── TABS ────────────────────────────────────────────────────────
+function switchTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('page-'+name).classList.add('active');
+  if(name==='dashboard') renderDashboard();
+}
+
+// ── TOAST ────────────────────────────────────────────────────────
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+// ── FIELD MAPS ───────────────────────────────────────────────────
+const FIELDS = {
+  asset: [
+    {id:'a-code',k:'Store Code'},{id:'a-name',k:'Store Name'},
+    {id:'a-channel',k:'Channel'},{id:'a-zone',k:'Zone'},
+    {id:'a-ptype',k:'Project Type'},{id:'a-msb',k:'MSB Available'},
+    {id:'a-model',k:'Colour & Model'},{id:'a-count',k:'Available Count'},
+    {id:'a-exp',k:'Exp Table'},{id:'a-tname',k:'Table Name'},
+    {id:'a-tcnt',k:'Exp Table Count'},{id:'a-bwall',k:'Backwall Model'},
+    {id:'a-bcnt',k:'Backwall Count'},{id:'a-ttop',k:'Table Top Model'},
+    {id:'a-ttcnt',k:'Table Top Count'},{id:'a-fl',k:'Floor Luminous Model'},
+    {id:'a-flcnt',k:'Floor Luminous Count'},{id:'a-dip',k:'DIP Count'},
+    {id:'a-isb',k:'ISB Model'},{id:'a-isbcnt',k:'ISB Count'},
+    {id:'a-osb',k:'OSB Model'},{id:'a-osbcnt',k:'OSB Count'},
+    {id:'a-lamp',k:'Lampcloth Model'},{id:'a-lampcnt',k:'Lampcloth Count'},
+    {id:'a-attr',k:'Custom Attributes'},{id:'a-rem',k:'Remarks'}
+  ],
+  expense: [
+    {id:'e-vendor',k:'Vendor Name'},{id:'e-desc',k:'Media Description'},
+    {id:'e-job',k:'Job No'},{id:'e-inv',k:'Invoice No'},
+    {id:'e-date',k:'Invoice Date'},{id:'e-total',k:'Total Amount (₹)'},
+    {id:'e-adv',k:'Advance Amount (₹)'},{id:'e-status',k:'Payment Status'},
+    {id:'e-invstatus',k:'Invoice Status'},{id:'e-month',k:'Month'},
+    {id:'e-rem',k:'Remark'}
+  ],
+  risk: [
+    {id:'r-sno',k:'S.No'},{id:'r-branch',k:'Branch Name'},
+    {id:'r-store',k:'Store Name'},{id:'r-code',k:'Store Code'},
+    {id:'r-proj',k:'Project Name'},{id:'r-month',k:'Project Month'},
+    {id:'r-lastsales',k:'Last Month Sales'},{id:'r-xsell',k:'X Series Sell Out'},
+    {id:'r-vsell',k:'V Series Sell Out'},{id:'r-commit',k:'Commitment Sales'},
+    {id:'r-ach',k:'Achieved'},{id:'r-adj',k:'Adjustment Plan'},
+    {id:'r-adjdate',k:'Adjustment Date'},{id:'r-rem',k:'Remark'}
+  ],
+  brand: [
+    {id:'b-code',k:'Store Code'},{id:'b-store',k:'Store Name'},
+    {id:'b-brand',k:'Brand'},{id:'b-total',k:'Total Zone (a+b)'},
+    {id:'b-mc',k:'MC Zone (a)'},{id:'b-exp',k:'Exp Zone (b)'},
+    {id:'b-share',k:'Zone Share %'},{id:'b-status',k:'Status'},
+    {id:'b-rem',k:'Remark'}
+  ],
+  posm: [
+    {id:'p-code',k:'Store Code'},{id:'p-store',k:'Store Name'},
+    {id:'p-class',k:'Shop Class'},
+    {id:'p-poster',k:'Poster'},{id:'p-standee',k:'Let Essal Standee'},
+    {id:'p-props',k:'Padesal Props'},{id:'p-poly',k:'Polyposter'},
+    {id:'p-outbrand',k:'Outshop Branding'},{id:'p-outhled',k:'Hanging LED (Out)'},
+    {id:'p-inhled',k:'Hanging LED (In)'},{id:'p-tent',k:'Tent Card'},
+    {id:'p-rack',k:'Self Rack'},{id:'p-inbrand',k:'Inshop Branding'},
+    {id:'p-other',k:'Other POSM'},{id:'p-ret',k:'Retification'},
+    {id:'p-imglong',k:'Long Image'},{id:'p-imgshort',k:'Short Image'},
+    {id:'p-rem',k:'Remark'}
+  ],
+  vba: [
+    {id:'v-shop',k:'Shop Name'},{id:'v-code',k:'Shop Code'},
+    {id:'v-vba',k:'VBA Name'},{id:'v-phone',k:'VBA Contact'},
+    {id:'v-loc',k:'Location'},{id:'v-zone',k:'Zone'},
+    {id:'v-date',k:'Date'},{id:'v-long',k:'Long Image'},
+    {id:'v-short',k:'Short Image'},{id:'v-groom',k:'Grooming Image'},
+    {id:'v-imgstatus',k:'Image Status'},{id:'v-rem',k:'Remarks'}
+  ]
+};
+
+// ── TABLE COLUMNS TO SHOW ────────────────────────────────────────
+const SHOW_COLS = {
+  asset:   ['Store Code','Store Name','Channel','Zone','Project Type','MSB Available','Exp Table','Remarks'],
+  expense: ['Vendor Name','Job No','Invoice No','Invoice Date','Total Amount (₹)','Advance Amount (₹)','Payment Status','Month'],
+  risk:    ['Branch Name','Store Name','Store Code','Last Month Sales','Commitment Sales','Achieved','Adjustment Plan','Remark'],
+  brand:   ['Store Name','Brand','Total Zone (a+b)','MC Zone (a)','Exp Zone (b)','Zone Share %','Status'],
+  posm:    ['Store Code','Store Name','Shop Class','Poster','Tent Card','Outshop Branding','Inshop Branding','Remark'],
+  vba:     ['Shop Name','Shop Code','VBA Name','VBA Contact','Location','Zone','Image Status','Remarks']
+};
+
+// ── STATUS TAG ───────────────────────────────────────────────────
+function statusTag(val){
+  if(!val) return '-';
+  const v = val.toLowerCase();
+  if(v.includes('paid')||v.includes('yes')||v.includes('good')||v.includes('complete')||v.includes('all uploaded')||v.includes('approved'))
+    return `<span class="tag tag-green">${val}</span>`;
+  if(v.includes('pend')||v.includes('no')&&val.length<4||v.includes('low'))
+    return `<span class="tag tag-red">${val}</span>`;
+  if(v.includes('partial')||v.includes('mid')||v.includes('growing')||v.includes('adv'))
+    return `<span class="tag tag-amber">${val}</span>`;
+  return `<span class="tag tag-blue">${val}</span>`;
+}
+
+// ── ADD RECORD ───────────────────────────────────────────────────
+function addRecord(key){
+  const fields = FIELDS[key];
+  const req = {asset:'a-code,a-name', expense:'e-vendor', risk:'r-branch,r-store', brand:'b-store,b-brand', posm:'p-code', vba:'v-shop,v-vba'}[key].split(',');
+  for(const id of req){
+    if(!document.getElementById(id).value.trim()){
+      toast('Please fill required fields (*)'); document.getElementById(id).focus(); return;
+    }
+  }
+  const record = {};
+  fields.forEach(f => { record[f.k] = document.getElementById(f.id).value.trim(); });
+  record._id = Date.now();
+  DB[key].push(record);
+  save(key);
+  renderTable(key);
+  renderDashboard();
+  toast('Record added successfully!');
+}
+
+// ── RESET FORM ───────────────────────────────────────────────────
+function resetForm(key){
+  FIELDS[key].forEach(f => { const el = document.getElementById(f.id); if(el) el.value=''; });
+}
+
+// ── DELETE RECORD ────────────────────────────────────────────────
+function deleteRecord(key, id){
+  if(!confirm('Delete this record?')) return;
+  DB[key] = DB[key].filter(r => r._id !== id);
+  save(key); renderTable(key); renderDashboard();
+  toast('Record deleted.');
+}
+
+// ── RENDER TABLE ─────────────────────────────────────────────────
+function renderTable(key){
+  const cols = SHOW_COLS[key];
+  const data = DB[key];
+  const el = document.getElementById('table-'+key);
+  const cnt = document.getElementById('cnt-'+key);
+  if(cnt) cnt.textContent = data.length + ' record'+(data.length!==1?'s':'');
+  if(!data.length){
+    el.innerHTML = '<div class="empty"><div class="ico">&#128203;</div>No records yet. Add your first entry above.</div>';
+    return;
+  }
+  let html = '<table><thead><tr>';
+  cols.forEach(c => html += `<th>${c}</th>`);
+  html += '<th>Action</th></tr></thead><tbody>';
+  data.forEach(r => {
+    html += '<tr>';
+    cols.forEach(c => {
+      const v = r[c]||'-';
+      const isStatus = ['Payment Status','Achieved','Status','Image Status','Invoice Status'].includes(c);
+      html += `<td>${isStatus ? statusTag(v) : v}</td>`;
+    });
+    html += `<td><button class="btn-del" onclick="deleteRecord('${key}',${r._id})" title="Delete">&#128465;</button></td></tr>`;
+  });
+  html += '</tbody></table>';
+  el.innerHTML = html;
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+function renderDashboard(){
+  const totExp = DB.expense.reduce((s,r)=>s+(parseFloat(r['Total Amount (₹)'])||0),0);
+  const atRisk = DB.risk.filter(r=>r['Achieved']==='No').length;
+  const strip = document.getElementById('kpi-strip');
+  strip.innerHTML = `
+    <div class="kpi g"><div class="v">${DB.asset.length}</div><div class="l">Store Assets</div></div>
+    <div class="kpi a"><div class="v">&#8377;${totExp.toLocaleString('en-IN')}</div><div class="l">Total Expense</div></div>
+    <div class="kpi"><div class="v">${DB.expense.length}</div><div class="l">Invoices</div></div>
+    <div class="kpi r"><div class="v">${atRisk}</div><div class="l">At-Risk Stores</div></div>
+    <div class="kpi p"><div class="v">${DB.brand.length}</div><div class="l">Brand Entries</div></div>
+    <div class="kpi t"><div class="v">${DB.posm.length}</div><div class="l">POSM Records</div></div>
+    <div class="kpi"><div class="v">${DB.vba.length}</div><div class="l">VBA Entries</div></div>
+  `;
+  const recent = document.getElementById('recent-table');
+  const allRecords = [
+    ...DB.asset.map(r=>({type:'Asset',name:r['Store Name']||'',detail:r['Store Code']||'',status:r['Channel']||''})),
+    ...DB.expense.map(r=>({type:'Expense',name:r['Vendor Name']||'',detail:r['Invoice No']||'',status:r['Payment Status']||''})),
+    ...DB.risk.map(r=>({type:'Risk',name:r['Store Name']||'',detail:r['Branch Name']||'',status:r['Achieved']||''})),
+    ...DB.brand.map(r=>({type:'Brand',name:r['Store Name']||'',detail:r['Brand']||'',status:r['Status']||''})),
+    ...DB.posm.map(r=>({type:'POSM',name:r['Store Name']||'',detail:r['Store Code']||'',status:r['Shop Class']||''})),
+    ...DB.vba.map(r=>({type:'VBA',name:r['Shop Name']||'',detail:r['VBA Name']||'',status:r['Image Status']||''})),
+  ].slice(-20).reverse();
+  if(!allRecords.length){
+    recent.innerHTML='<div class="empty"><div class="ico">&#128202;</div>No data yet. Add entries in the tabs above.</div>';
+    return;
+  }
+  let html='<table><thead><tr><th>Type</th><th>Name</th><th>Detail</th><th>Status</th></tr></thead><tbody>';
+  allRecords.forEach(r=>{
+    html+=`<tr><td><span class="tag tag-blue">${r.type}</span></td><td>${r.name}</td><td>${r.detail}</td><td>${statusTag(r.status)}</td></tr>`;
+  });
+  html+='</tbody></table>';
+  recent.innerHTML=html;
+}
+
+// ── EXCEL EXPORT ─────────────────────────────────────────────────
+function downloadExcel(){
+  const wb = XLSX.utils.book_new();
+  const sheetDefs = [
+    {key:'asset',   name:'Asset Data'},
+    {key:'expense', name:'Expense & Vendor'},
+    {key:'risk',    name:'Risk Data'},
+    {key:'brand',   name:'Competitor Brand'},
+    {key:'posm',    name:'Material & POSM'},
+    {key:'vba',     name:'Daily VBA Tracker'},
+  ];
+  let hasData = false;
+  sheetDefs.forEach(({key,name})=>{
+    const data = DB[key];
+    const fields = FIELDS[key];
+    const headers = fields.map(f=>f.k);
+    const rows = data.map(r => headers.map(h => r[h]||''));
+    const wsData = [headers, ...rows];
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    // Column widths
+    ws['!cols'] = headers.map(()=>({wch:22}));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+    if(data.length) hasData = true;
+  });
+  // Summary sheet
+  const summaryData = [
+    ['VIVO MARKETING DATABASE – SUMMARY'],
+    ['Generated on', new Date().toLocaleString('en-IN')],
+    [],
+    ['Sheet', 'Record Count'],
+    ...sheetDefs.map(({key,name})=>[name, DB[key].length]),
+    [],
+    ['Total Records', sheetDefs.reduce((s,{key})=>s+DB[key].length,0)],
+  ];
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+  wsSummary['!cols'] = [{wch:30},{wch:20}];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+  const fname = 'Vivo_Marketing_Database_'+new Date().toISOString().slice(0,10)+'.xlsx';
+  XLSX.writeFile(wb, fname);
+  toast('Excel file downloaded!');
+}
+
+// ── CLEAR ALL ────────────────────────────────────────────────────
+function clearAllData(){
+  if(!confirm('Clear ALL data from all sheets? This cannot be undone.')) return;
+  KEYS.forEach(k=>{ DB[k]=[]; save(k); renderTable(k); });
+  renderDashboard();
+  toast('All data cleared.');
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+KEYS.forEach(k=>renderTable(k));
+renderDashboard();
+</script>
+</body>
+</html>
